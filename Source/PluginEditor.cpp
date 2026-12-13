@@ -3,24 +3,27 @@
 namespace
 {
     // HatsOff light scheme
-    const juce::Colour cBg      { 0xFF141414 };
-    const juce::Colour cPanel   { 0xFFE4E4E1 };
-    const juce::Colour cInset   { 0xFFC9C9C5 };
-    const juce::Colour cInset2  { 0xFFBBBBB7 };
-    const juce::Colour cLabel   { 0xFF5C5C59 };
-    const juce::Colour cText    { 0xFF1C1C1A };
-    const juce::Colour cTrack   { 0xFFB4B4B0 };
-    const juce::Colour cOrange  { 0xFFEF5C25 };
-    const juce::Colour cBlue    { 0xFF3960B6 };
-    const juce::Colour cTeal    { 0xFF2D908B };
-    const juce::Colour cTealHov { 0xFF267C78 };
-    const juce::Colour cPurple  { 0xFF8A4AB8 };
-    const juce::Colour cPurpleH { 0xFF763CA0 };
-    const juce::Colour cPurpleL { 0xFFCDB8E0 };
-    const juce::Colour cRed     { 0xFFD23B2E };
-    const juce::Colour cGreen   { 0xFF23955F };
-    const juce::Colour cGreenL  { 0xFFC3E3D1 };
-    const juce::Colour cGreenH  { 0xFF3DB97D };
+    // StageDeck (FabFilter Pro-R-like) dark blue scheme
+    const juce::Colour cBgTop   { 0xFF22303F };
+    const juce::Colour cBg      { 0xFF111A23 };
+    const juce::Colour cPanel   { 0xFF0E161F };
+    const juce::Colour cInset   { 0xFF18232F };
+    const juce::Colour cInset2  { 0xFF223142 };
+    const juce::Colour cLabel   { 0xFF8394A6 };
+    const juce::Colour cText    { 0xFFE9EEF3 };
+    const juce::Colour cTrack   { 0xFF2C3B4C };
+    const juce::Colour cOnAcc   { 0xFF0D151D };   // dark text on coloured pills
+    const juce::Colour cOrange  { 0xFFF2C14E };   // gold
+    const juce::Colour cBlue    { 0xFF5AB4E8 };
+    const juce::Colour cTeal    { 0xFF4FC7B4 };
+    const juce::Colour cTealHov { 0xFF3FB3A1 };
+    const juce::Colour cPurple  { 0xFFA48CF0 };
+    const juce::Colour cPurpleH { 0xFF8F77DC };
+    const juce::Colour cPurpleL { 0xFF2A2F4A };
+    const juce::Colour cRed     { 0xFFEF6A5B };
+    const juce::Colour cGreen   { 0xFF4CC38A };
+    const juce::Colour cGreenL  { 0xFF1B3A30 };   // selected-slice tint
+    const juce::Colour cGreenH  { 0xFF3EAF79 };
 
     constexpr int W = 1080, H = 614;
     constexpr float G = 6.0f;
@@ -194,7 +197,7 @@ void WaveformView::paint (juce::Graphics& g)
         g.fillRect (x - 0.75f, 0.0f, 1.5f, (float) getHeight());
         const float fx = leftSide ? x : x - 14.0f;
         g.fillRoundedRectangle (fx, (float) getHeight() - 17.0f, 14.0f, 17.0f, 3.0f);
-        g.setColour (juce::Colours::white);
+        g.setColour (cOnAcc);
         g.setFont (mono (11.0f, true));
         g.drawText (label, (int) fx, getHeight() - 17, 14, 17, juce::Justification::centred);
     };
@@ -330,6 +333,13 @@ void WaveformView::mouseDoubleClick (const juce::MouseEvent& e)
 SliceDeckEditor::SliceDeckEditor (SliceDeckProcessor& p)
     : AudioProcessorEditor (&p), proc (p), waveform (p)
 {
+    // dark blue popup menus to match the StageDeck scheme
+    auto& lf = getLookAndFeel();
+    lf.setColour (juce::PopupMenu::backgroundColourId, cPanel);
+    lf.setColour (juce::PopupMenu::textColourId, cText);
+    lf.setColour (juce::PopupMenu::highlightedBackgroundColourId, cBlue.withAlpha (0.35f));
+    lf.setColour (juce::PopupMenu::highlightedTextColourId, juce::Colours::white);
+
     addAndMakeVisible (waveform);
     waveform.onSliceSelected = [this] (int i) { selectSlice (i); };
 
@@ -615,7 +625,7 @@ void SliceDeckEditor::drawToggle (juce::Graphics& g, Kind k, const juce::String&
 {
     const bool hov = hover.kind == k && active.kind == None;
     drawPill (g, buttonRect (k), text, on ? (hov ? onCol.darker (0.15f) : onCol) : (hov ? cInset2 : cInset),
-              on ? juce::Colours::white : cLabel, fontSize);
+              on ? cOnAcc : cLabel, fontSize);
 }
 
 void SliceDeckEditor::drawSlider (juce::Graphics& g, const SliderDef& d, int index) const
@@ -632,18 +642,28 @@ void SliceDeckEditor::drawSlider (juce::Graphics& g, const SliderDef& d, int ind
     float t0 = 0.0f;
     if (d.id == "pan" || d.id == "transpose" || d.id == "detune" || d.id == "slicePitch" || d.id == "speed" || d.id == "formant") t0 = 0.5f;
     if (d.id == "sliceVol") t0 = 0.75f;
+    const float y = r.getY() + 22.0f;
     g.setColour (cTrack);
-    g.fillRect (r.getX(), r.getY() + 21, r.getWidth(), 2.0f);
-    g.setColour (d.colour);
-    g.fillRect (r.getX() + std::min (t, t0) * r.getWidth(), r.getY() + 21, std::abs (t - t0) * r.getWidth(), 2.0f);
+    g.fillRoundedRectangle (r.getX(), y - 2, r.getWidth(), 4.0f, 2.0f);
     const bool isActive = active.kind == Slider && active.index == index;
-    g.setColour (isActive ? cText : d.colour);
-    g.fillRect (r.getX() + t * r.getWidth() - 1.5f, r.getY() + 16, 3.0f, 12.0f);
+    const bool hot = isActive || (hover.kind == Slider && hover.index == index && active.kind == None);
+    g.setColour (d.colour.withAlpha (hot ? 1.0f : 0.85f));
+    g.fillRect (r.getX() + std::min (t, t0) * r.getWidth(), y - 2, std::abs (t - t0) * r.getWidth(), 4.0f);
+
+    // round handle (easier to grab than a thin line)
+    const float hx = r.getX() + t * r.getWidth(), rad = hot ? 7.0f : 6.0f;
+    g.setColour (juce::Colours::black.withAlpha (0.45f));
+    g.fillEllipse (hx - rad, y - rad + 1.5f, rad * 2, rad * 2);
+    g.setColour (d.colour);
+    g.fillEllipse (hx - rad, y - rad, rad * 2, rad * 2);
+    g.setColour (hot ? cText : d.colour.brighter (0.4f));
+    g.drawEllipse (hx - rad + 0.75f, y - rad + 0.75f, rad * 2 - 1.5f, rad * 2 - 1.5f, hot ? 1.5f : 1.0f);
 }
 
 void SliceDeckEditor::paint (juce::Graphics& g)
 {
-    g.fillAll (cBg);
+    g.setGradientFill (juce::ColourGradient (cBgTop, 0, 0, cBg, 0, (float) getHeight(), false));
+    g.fillAll();
     const bool embed = raw (proc, "embed") > 0.5f;
     const int mode = (int) raw (proc, "mode");
     const bool isSlice = mode == SliceDeckProcessor::modeSlice;
@@ -659,7 +679,7 @@ void SliceDeckEditor::paint (juce::Graphics& g)
     g.setFont (mono (25.0f, true));
     g.setColour (cText);
     g.drawText ("SLICE", pTitle.getX() + 14, pTitle.getY() + 9, 80, 28, juce::Justification::centredLeft);
-    g.setColour (cOrange);
+    g.setColour (cBlue);
     g.drawText ("DECK", pTitle.getX() + 14 + 69, pTitle.getY() + 9, 70, 28, juce::Justification::centredLeft);
     g.setFont (mono (11.0f));
     g.setColour (cLabel);
@@ -673,14 +693,14 @@ void SliceDeckEditor::paint (juce::Graphics& g)
     else                                                              { st = "READY";        stc = cLabel; }
     {
         const float w = st.length() * 6.4f + 18.0f;
-        drawPill (g, { pTitle.getRight() - 12 - w, pTitle.getY() + 10, w, 18 }, st, stc, juce::Colours::white, 11.0f);
+        drawPill (g, { pTitle.getRight() - 12 - w, pTitle.getY() + 10, w, 18 }, st, stc, cOnAcc, 11.0f);
     }
 
     // ---- sample file ----
     drawPanel (g, pFile, "SAMPLE FILE", cTeal);
-    drawPill (g, bLoad, "LOAD", hov (BtnLoad) ? cTealHov : cTeal, juce::Colours::white);
+    drawPill (g, bLoad, "LOAD", hov (BtnLoad) ? cTealHov : cTeal, cOnAcc);
     drawPill (g, bArrange, "FROM ARRANGE", ! proc.isInReaper() ? cInset : (hov (BtnArrange) ? cTealHov : cTeal),
-              proc.isInReaper() ? juce::Colours::white : cLabel, 12.0f);
+              proc.isInReaper() ? cOnAcc : cLabel, 12.0f);
     drawToggle (g, BtnEmbed, embed ? "EMBEDDED" : "EMBED IN PROJECT", embed, cTeal, 11.0f);
     {
         const auto area = juce::Rectangle<float> (bEmbed.getRight() + 12, bEmbed.getY(), pFile.getRight() - 12 - bEmbed.getRight() - 12, bEmbed.getHeight());
@@ -783,7 +803,7 @@ SliceDeckEditor::Target SliceDeckEditor::findTarget (juce::Point<float> p) const
     for (auto k : { BtnLoad, BtnArrange, BtnEmbed, BtnReverse, BtnSnap, BtnLoop, BtnFreeze, BtnSync, BtnFormants, BtnSliceLoop, BtnFilterOn })
         if (buttonRect (k).contains (p)) return { k, -1 };
     for (int i = 0; i < (int) sliders.size(); ++i)
-        if (sliders[(size_t) i].visible && sliders[(size_t) i].rect.expanded (0, 2).contains (p)) return { Slider, i };
+        if (sliders[(size_t) i].visible && sliders[(size_t) i].rect.expanded (8, 2).contains (p)) return { Slider, i };
     return {};
 }
 
